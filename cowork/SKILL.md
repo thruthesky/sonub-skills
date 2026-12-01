@@ -1,14 +1,14 @@
 ---
 name: cowork
-description: 🛑 사용자가 "cowork"·"/cowork"·"코워크"라고 직접 지목했을 때만 사용한다. "분석해줘"·"검토해줘"·"원인 파악" 같은 일반 요청으로는 자동 트리거하지 않는다. 세 AI CLI — Claude Code(Fable 5.2 high)·Codex(GPT-6.2 Astra high)·agy(Gemini 4 Neon) — 를 `/cowork init` 으로 찾고 확인 질문으로 실제로 답하는지 시험해 `.cowork/.cowork-agents.json` 에 기록한 뒤, 하나의 질문을 쓸 수 있는 AI 전부에게 동시에 읽기 전용 분석으로 던져 AI별 분석 파일을 만든다. 오케스트레이터가 근거를 직접 교차검증해 `final-report.md`로 종합·보고하고, 요청에 구현·수정이 포함되면 검증된 결론을 즉시 실행한다. AI 가 실패하면 원인(인증·구독·한도·모델 거절·시간 초과)을 기록해 다음 실행에서 피해 간다. 소프트웨어·기획·교재·레시피 등 모든 분야에서 동작하며 `.cowork/cowork-prompt.md`의 프로젝트 지침을 모든 분석에 주입한다. 사용 시점 — "/cowork init"·"cowork 초기화"·"AI 다시 스캔", "/cowork [폴더명] [프롬프트]"·"코워크로 분석해줘", cowork 목록·진행·AI 상태 확인. AgentTool·Workflow 대신 Bash 로 독립 CLI 프로세스를 실행한다.
+description: 🛑 사용자가 "cowork"·"/cowork"·"코워크"라고 직접 지목했을 때만 사용한다. "분석해줘"·"검토해줘"·"원인 파악" 같은 일반 요청으로는 자동 트리거하지 않는다. 세 AI CLI — Claude Code(Fable 5.2 medium, 못 쓰면 Opus 5.5 high)·Codex(GPT-6.2 Astra high)·agy(Gemini 4 Neon) — 를 `/cowork init` 으로 찾고 확인 질문으로 실제로 답하는지 시험해 `.cowork/.cowork-agents.json` 에 기록한 뒤, 하나의 질문을 쓸 수 있는 AI 전부에게 동시에 읽기 전용 분석으로 던져 AI별 분석 파일을 만든다. 오케스트레이터가 근거를 직접 교차검증해 `final-report.md`로 종합·보고하고, 요청에 구현·수정이 포함되면 검증된 결론을 즉시 실행한다. AI 가 실패하면 원인(인증·구독·한도·모델 거절·시간 초과)을 기록해 다음 실행에서 피해 간다. 소프트웨어·기획·교재·레시피 등 모든 분야에서 동작하며 `.cowork/cowork-prompt.md`의 프로젝트 지침을 모든 분석에 주입한다. 사용 시점 — "/cowork init"·"cowork 초기화"·"AI 다시 스캔", "/cowork [폴더명] [프롬프트]"·"코워크로 분석해줘", cowork 목록·진행·AI 상태 확인. AgentTool·Workflow 대신 Bash 로 독립 CLI 프로세스를 실행한다.
 metadata:
-  version: 3.0.2
+  version: 3.1.0
 ---
 
 # cowork — claude·codex·agy 교차 분석 → 검증된 결론으로 실행
 
-> **v3.0.2 (2026-11-19)** — 쓰는 AI 를 셋으로 줄이고 모델을 못 박았다(v3.0.1: claude 등급 medium → high · v3.0.2: agy 모델 Hydrogen → Neon):
-> **claude = Claude Fable 5.2 · high** · **codex = GPT-6.2 Astra · high** · **agy = Gemini 4 Neon · xhigh**.
+> **v3.1.0 (2026-12-01)** — 쓰는 AI 를 셋으로 줄이고 모델을 못 박았다(v3.0.2: agy 모델 Hydrogen → Neon · v3.1.0: claude 는 Fable 5.2 medium, 못 쓰면 Opus 5.5 high):
+> **claude = Claude Fable 5.2 · medium(못 쓰면 Opus 5.5 · high)** · **codex = GPT-6.2 Astra · high** · **agy = Gemini 4 Neon · xhigh**.
 > copilot(Grok·MAI)·gemini·grok·kimi·opencode·custom 은 뺐다(되살릴 때의 함정: [references/readonly-enforcement.md](references/readonly-enforcement.md)).
 
 핵심 흐름 — 이 순서가 스킬의 전부다:
@@ -92,13 +92,14 @@ bash "${CLAUDE_SKILL_DIR}/scripts/cowork.sh" <폴더명> "<분석 요청 프롬�
 
   | AI | 모델 ID | 추론 등급 |
   |---|---|---|
-  | `claude` | `claude-fable-5-2` (Claude Fable 5.2) | `high` |
+  | `claude` | `claude-fable-5-2` (Claude Fable 5.2) — 못 쓰면 `claude-opus-5-5` (Opus 5.5) | `medium` — 대체 모델은 `high` |
   | `codex` | `gpt-6.2-astra` (GPT-6.2 Astra) | `high` — `~/.codex/config.toml` 의 모델을 쓰지 않는다 |
   | `agy` | `gemini-4-neon-xhigh` (Gemini 4 Neon) | `xhigh` — 그 모델의 최고 등급, ID 접미어가 곧 등급 |
 
-  값은 `scripts/agents.sh` 의 `default_model`·`default_effort` 가 SSOT 다. 앞서는 순서: 환경변수 → `cowork.sh set <AI> model=<ID>`
-  (직접 준 값은 고정이 되고 `model=` 로 비우면 풀린다) → 위 기본값. 모델이 거절되면 마지막 성공 모델·`fallbackModels`
-  (codex 는 `gpt-6.2-sol`)로 그 자리에서 한 번 더 돈다.
+  값은 `scripts/agents.sh` 의 `default_model`·`default_effort`·`fallback_model`·`fallback_effort` 가 SSOT 다. 앞서는 순서: 환경변수 → `cowork.sh set <AI> model=<ID>`
+  (직접 준 값은 고정이 되고 `model=` 로 비우면 풀린다) → 위 기본값. 모델을 쓸 수 없으면(모델 거절 — claude 는 사용량 한도도, 예 `You've hit your Fable limit`)
+  대체 모델(claude 는 Opus 5.5 · high) → 마지막 성공 모델 → `fallbackModels`(codex 는 `gpt-6.2-sol`) 순으로 골라 그 자리에서 한 번 더 돈다.
+  init 의 확인 질문도 같은 길로 다시 시도하고, 되면 그 AI 는 "사용 가능"이다(결과 줄에 "대체 모델 … 로 응답").
 - 환경변수: `COWORK_ONLY`(쉼표 — 고르면 쉬는 시간·사용 안 함도 무시하고 돌린다) · `COWORK_TIMEOUT`(주면 모든 AI 에, 안 주면
   AI 마다 배운 값 또는 900) · `COWORK_MODEL_<AI>`·`COWORK_EFFORT_<AI>`(이번만, 예 `COWORK_EFFORT_CLAUDE=high`) · 전체는 `cowork.sh help`.
 
@@ -110,9 +111,9 @@ bash "${CLAUDE_SKILL_DIR}/scripts/cowork.sh" <폴더명> "<분석 요청 프롬�
 | 진단 | 스크립트가 하는 일 | 오케스트레이터가 할 일 |
 |---|---|---|
 | 인증 필요 · 구독·결제 문제 | 다음부터 건너뜀 | 재시도하지 말고 그 AI 를 빼고 종합. 보고에 "`<cli> login` 후 `/cowork init`" |
-| 사용량 한도 초과 | 쉬는 시간(기본 3시간, 월·주 한도는 24시간) 동안 건너뜀 | 재시도하지 말고 빼고 종합 |
+| 사용량 한도 초과 | claude 는 먼저 대체 모델(Opus 5.5 · high)로 한 번 더. 그래도(또는 다른 AI 가) 한도면 쉬는 시간(기본 3시간, 월·주 한도는 24시간) 동안 건너뜀 | 재시도하지 말고 빼고 종합 |
 | 제한 시간 초과 | 그 AI 의 timeout 을 1.5배(최대 2400초) | 결론에 중요하면 `COWORK_ONLY=<AI>` 로 한 번 재시도 |
-| 모델·추론 등급 거절 | 마지막 성공 모델·`fallbackModels` 로 그 자리에서 한 번 더 | 또 실패면 로그의 거절 문구로 `set <AI> model=…` |
+| 모델·추론 등급 거절 | 대체 모델(claude) → 마지막 성공 모델 → `fallbackModels` 로 그 자리에서 한 번 더 | 또 실패면 로그의 거절 문구로 `set <AI> model=…` |
 | 빈 응답 · 기타 | 기록만(연속 3번이면 경고) | 로그(`.cowork/<폴더명>/.logs/<AI>.log`)로 원인 확인 후 한 번만 재시도 |
 
 - 원인을 알아냈으면 **`cowork.sh note <AI> "<원인·해결>"`** 로 남긴다 — 다음 실행 머리의 "지난 기록"에 보여 같은 실수를 피한다.

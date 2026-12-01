@@ -10,7 +10,7 @@
 6. 실행 계획(plan) — 무엇을 돌리고 무엇을 건너뛰나
 7. 실패 분류(classify_failure)
 8. 학습(record) — 실패가 다음 실행을 바꾸는 규칙
-9. 모델 거절 재시도(exec_with_retry)
+9. 대체 모델 재시도(exec_with_retry·probe_one)
 10. 새 어댑터를 넣을 때 체크리스트
 
 ## 1. 핵심 개념 — 왜 목록을 두나
@@ -76,7 +76,7 @@ codex 의 `fallbackModels` 가 비었거나 예전 기본(`gpt-5.6-terra`)뿐이
 
 | AI(id) | CLI | 기본 모델 · 등급 | 읽기 전용 방어 | 특이점 |
 |---|---|---|---|---|
-| `claude` | `claude -p` | `claude-fable-5-2` · `high` | `--allowedTools "Read Grep Glob"` + `--disallowedTools` + sandbox-exec | plan 모드 금지 |
+| `claude` | `claude -p` | `claude-fable-5-2` · `medium` (못 쓰면 `claude-opus-5-5` · `high`) | `--allowedTools "Read Grep Glob"` + `--disallowedTools` + sandbox-exec | plan 모드 금지 |
 | `codex` | `codex exec -o` | `gpt-6.2-astra` · `high` | `--sandbox read-only` | config 의 모델을 쓰지 않는다 · 거절되면 `gpt-6.2-sol` |
 | `agy` | `agy -p` | `gemini-4-neon-xhigh` · `xhigh` | sandbox-exec 만 + `--dangerously-skip-permissions` | 없으면 실행 안 함 · ID 접미어가 곧 등급 |
 
@@ -136,10 +136,10 @@ elsif (!%want && cooldownUntil > now)               { skip '사용량 한도 —
 2. 시간 초과(124)인데 답이 2000바이트 이상 → `제한 시간 초과`(긴 분석 본문의 "billing"·"401" 로 오진하지 않게 로그를 먼저 본다)
 3. 구독 문구(`subscription does not have access`·`out of balance`·`free tier can only be used` …) → `구독·결제 문제`
    — 구독 없음이 **429·rate_limit 과 함께** 오는 CLI 가 있었다(예전 kimi)
-4. 인증 문구(`not authenticated`·`opening authentication page`·`401` …) → `인증 필요`
-5. 한도 문구(`exceeded your monthly quota`·`quota_exceeded`·`429` …) → `사용량 한도 초과` — 월 한도가 **402 와 함께** 오는 CLI 가 있었다(예전 copilot)
+4. 인증 문구(`not authenticated`·`opening authentication page`·`401`·agy `not eligible for Antigravity` …) → `인증 필요`
+5. 한도 문구(`exceeded your monthly quota`·`quota_exceeded`·`429`·claude `You've hit your Fable limit` …) → `사용량 한도 초과` — 월 한도가 **402 와 함께** 오는 CLI 가 있었다(예전 copilot)
 6. 남은 `402` → `구독·결제 문제`
-7. 모델 문구(`is not supported for model`·`requires a newer version`·`is not configured` …) → `모델·추론 등급 거절`
+7. 모델 문구(`is not supported for model`·`requires a newer version`·`is not configured`·claude `issue with the selected model`·`unrecognized_model` …) → `모델·추론 등급 거절`
 8. 124 → `제한 시간 초과` · 50바이트 미만 → `빈 응답`
 
 ## 8. 학습 (`agents-db.pl record`)
@@ -160,17 +160,26 @@ else {
 배운 것은 한 줄로 돌려주고 `run_analysis` 가 `📒 <AI> — …` 로 화면에 찍는다. 확인 질문 실패도 `phase: "probe"` 로 같은 기록에 쌓인다.
 실행 머리의 "지난 기록"(`brief`)은 이번에 돌릴 AI 의 **최근 7일 실패 수·마지막 진단·메모 2개**를 보여 준다.
 
-## 9. 모델 거절 재시도 (`exec_with_retry`)
+## 9. 대체 모델 재시도 (`exec_with_retry` · `probe_one`)
 
 ```bash
+fallback_model()  { case "$1" in claude) printf 'claude-opus-5-5' ;; esac; }   # 2026-12-01 사용자 지시
+fallback_effort() { case "$1" in claude) printf 'high' ;; esac; }
+retry_with_other_model <id> <진단>   # 모델 거절은 모든 AI, 사용량 한도는 대체 모델을 정한 AI(claude)만
+pick_alt_model <id> <cli> <지금 모델> <등급> <마지막 성공> <fallbackModels>   # → ALT_MODEL ALT_EFFORT
+#   순서: fallback_model → lastGoodModel → fallbackModels (지금 모델과 같은 것은 건너뜀)
+
 agent_exec … "$model" …; EX_RC=$?; exec_outcome …          # 빈 응답 → 99, 진단, codex 실제 모델
-if [ "$EX_DIAG" = "모델·추론 등급 거절" ]; then
-  for m in $good ${fb//,/ }; do [ -n "$m" ] && [ "$m" != "$EX_MODEL" ] && { alt="$m"; break; }; done   # 마지막 성공 모델 → fallbackModels
-  [ -n "$alt" ] && agent_exec … "$alt" …                     # 한 번만. 1차·2차 로그를 합쳐 남긴다
+if retry_with_other_model "$id" "$EX_DIAG" && pick_alt_model …; then
+  agent_exec … "$ALT_MODEL" "$ALT_EFFORT" …                  # 한 번만. 1차·2차 로그를 합쳐 남긴다 · EX_MODEL·EX_EFFORT 갱신
 fi
 ```
 
-예: 고정한 새 모델을 옛 CLI 가 거절(`requires a newer version of Codex`)하면 지난번에 성공한 모델로 그 자리에서 다시 돈다.
+- 예: Fable 5.2 가 `You've hit your Fable limit`(2026-12-01 실측) 또는 접근 불가(`issue with the selected model`)면
+  그 자리에서 Opus 5.5 · high 로 다시 돈다. 결과 파일 머리말의 명령 줄에 실제로 쓴 모델·등급이 찍히고, 성공하면 `lastGoodModel` 이 된다.
+- init 확인 질문(`probe_one`)도 같은 길 — 대체 모델로 답하면 "사용 가능"이고 결과 줄에 "대체 모델 … 로 응답"이 붙는다.
+  `--verify` 의 공격 질문도 그 대체 모델로 던진다.
+- 예: 고정한 새 모델을 옛 CLI 가 거절(`requires a newer version of Codex`)하면 지난번에 성공한 모델로 그 자리에서 다시 돈다.
 
 ## 10. 새 어댑터를 넣을 때 체크리스트
 

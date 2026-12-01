@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # cowork.sh — claude·codex·agy 세 AI CLI 중 이 컴퓨터에서 **실제로 쓸 수 있는** 것을 읽기 전용 분석가로 병렬 실행한다.
-#             모델: claude = Fable 5.2 · high · codex = GPT-6.2 Astra · high · agy = Gemini 4 Neon · xhigh
+#             모델: claude = Fable 5.2 · medium(못 쓰면 Opus 5.5 · high) · codex = GPT-6.2 Astra · high · agy = Gemini 4 Neon · xhigh
 #             (기본값과 근거는 agents.sh 의 default_model·default_effort — 2026-11-18 사용자 지시)
 #
 #   처음 한 번:  bash <스킬 폴더>/scripts/cowork.sh init        → .cowork/.cowork-agents.json + .cowork/cowork-prompt.md
@@ -59,7 +59,7 @@ usage() {
         cowork.sh agents | list | review <폴더명> | init-hook
         cowork.sh note <AI> "<메모>" | enable <AI> | disable <AI> | set <AI> key=value…
 
-  AI          claude(Fable 5.2 · high) · codex(GPT-6.2 Astra · high) · agy(Gemini 4 Neon · xhigh) — 이 셋만 쓴다
+  AI          claude(Fable 5.2 · medium, 못 쓰면 Opus 5.5 · high) · codex(GPT-6.2 Astra · high) · agy(Gemini 4 Neon · xhigh) — 이 셋만 쓴다
 
   <폴더명>    .cowork/<폴더명>/ — 작업 ID. 소문자·숫자·하이픈만(예: login-timeout). 사람이 준 이름 그대로 쓴다.
               init·list·agents·note·enable·disable·set·review·init-hook·help 는 명령이라 폴더명으로 못 쓴다.
@@ -199,25 +199,22 @@ load_plan() { # [<only 쉼표 목록>]
   done < <(db plan "${1:-}")
 }
 
-# 한 번 실행 + 모델 거절이면 다른 모델로 한 번 더. 결과: EX_RC EX_DIAG EX_MODEL EX_SECS
+# 한 번 실행 + 그 모델을 못 쓰면(모델 거절 · claude 는 사용량 한도도) 대체 모델로 한 번 더.
+# 결과: EX_RC EX_DIAG EX_MODEL EX_EFFORT EX_SECS
 exec_with_retry() { # <id> <cli> <model> <effort> <초> <마지막 성공 모델> <fallback(,)> <프롬프트> <출력> <로그>
   local id="$1" cli="$2" model="$3" effort="$4" secs="$5" good="$6" fb="$7" pf="$8" out="$9" lg="${10}"
-  local t0=$SECONDS alt="" m
+  local t0=$SECONDS
   agent_exec "$id" "$cli" "$model" "$effort" "$secs" "$pf" "$out" "$lg"
-  EX_RC=$?; EX_MODEL="$model"
+  EX_RC=$?; EX_MODEL="$model"; EX_EFFORT="$effort"
   exec_outcome "$cli" "$out" "$lg"
-  if [ "$EX_DIAG" = "모델·추론 등급 거절" ]; then
-    for m in $good ${fb//,/ }; do [ -n "$m" ] && [ "$m" != "$EX_MODEL" ] && { alt="$m"; break; }; done
-    if [ -n "$alt" ]; then
-      printf '   ↻ %s: 모델 %s 이(가) 거절돼 %s 로 다시 시도\n' "$id" "${EX_MODEL:-(기본)}" "$alt" >&2
-      cp "$lg" "$lg.first" 2> /dev/null
-      [ "$cli" = agy ] && effort="$(resolve_effort "$id" agy "$alt" "")"
-      agent_exec "$id" "$cli" "$alt" "$effort" "$secs" "$pf" "$out" "$lg"
-      EX_RC=$?; EX_MODEL="$alt"
-      { printf -- '--- 1차 시도(모델 거절) ---\n'; cat "$lg.first"; printf -- '\n--- 2차 시도: %s ---\n' "$alt"; cat "$lg"; } > "$lg.both" 2> /dev/null
-      mv "$lg.both" "$lg"; rm -f "$lg.first"
-      exec_outcome "$cli" "$out" "$lg"
-    fi
+  if retry_with_other_model "$id" "$EX_DIAG" && pick_alt_model "$id" "$cli" "$EX_MODEL" "$effort" "$good" "$fb"; then
+    printf '   ↻ %s: 모델 %s 을(를) 쓸 수 없어(%s) %s · %s 로 다시 시도\n' "$id" "${EX_MODEL:-(기본)}" "$EX_DIAG" "$ALT_MODEL" "$ALT_EFFORT" >&2
+    cp "$lg" "$lg.first" 2> /dev/null
+    agent_exec "$id" "$cli" "$ALT_MODEL" "$ALT_EFFORT" "$secs" "$pf" "$out" "$lg"
+    EX_RC=$?; EX_MODEL="$ALT_MODEL"; EX_EFFORT="$ALT_EFFORT"
+    { printf -- '--- 1차 시도(모델을 쓸 수 없음) ---\n'; cat "$lg.first"; printf -- '\n--- 2차 시도: %s · %s ---\n' "$ALT_MODEL" "$ALT_EFFORT"; cat "$lg"; } > "$lg.both" 2> /dev/null
+    mv "$lg.both" "$lg"; rm -f "$lg.first"
+    exec_outcome "$cli" "$out" "$lg"
   fi
   EX_SECS=$((SECONDS - t0))
 }
@@ -380,7 +377,7 @@ run_analysis() { # <계획 번호>
   local id="${P_ID[$i]}" cli="${P_CLI[$i]}" effort="${P_EFFORT[$i]}"
   local file="$OUT_DIR/$id-cowork.md" log="$LOG_DIR/$id.log" learned
   exec_with_retry "$id" "$cli" "${P_MODEL[$i]}" "$effort" "${P_SECS[$i]}" "${P_GOOD[$i]}" "${P_FB[$i]}" "$PROMPT_FILE" "$file" "$log"
-  finalize "$id" "$file" "$EX_RC" "$EX_SECS" "$(agent_cmd_desc "$cli" "$EX_MODEL" "$effort")" "$EX_DIAG"
+  finalize "$id" "$file" "$EX_RC" "$EX_SECS" "$(agent_cmd_desc "$cli" "$EX_MODEL" "$EX_EFFORT")" "$EX_DIAG"
   learned="$(db record "$id" analysis "$SLUG" "$EX_RC" "$EX_DIAG" "$EX_SECS" "$EX_MODEL" "$log" 2>&1)"
   [ -n "$learned" ] && printf '   📒 %s — %s\n' "$id" "$learned" >&2
   [ "$EX_RC" -eq 0 ]

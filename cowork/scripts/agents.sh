@@ -61,7 +61,7 @@ run_timeout() {
 
 # --- 모델·추론 등급 ------------------------------------------------------------
 # 🛑 기본 모델은 여기서 정한다(2026-11-18 사용자 지시). CLI 기본값·자동 고르기에 맡기지 않는다.
-#    claude = Fable 5.2 · high   codex = GPT-6.2 Astra · high   agy = Gemini 4 Neon · xhigh(그 모델의 최고 등급)
+#    claude = Fable 5.2 · medium(못 쓰면 Opus 5.5 · high)   codex = GPT-6.2 Astra · high   agy = Gemini 4 Neon · xhigh(그 모델의 최고 등급)
 #    셋 모두 2026-11-18 확인 질문으로 실제 응답을 확인했다(claude 2.1.327 · codex-cli 0.169.1 · agy 1.5.10).
 #    agy 는 모델 ID 접미어(-xhigh)가 곧 등급이다 — `agy models` 의 Neon·Hydrogen 은 low·medium·high·xhigh 네 가지.
 # 앞서는 순서: 환경변수(COWORK_MODEL_<AI> 등) → 사람이 `cowork.sh set <AI> model=…` 로 고정한 값 → 아래 기본값.
@@ -71,7 +71,31 @@ default_model() {
   case "$1" in claude) printf 'claude-fable-5-2' ;; codex) printf 'gpt-6.2-astra' ;; agy) printf 'gemini-4-neon-xhigh' ;; esac
 }
 default_effort() {
-  case "$1" in claude) printf 'high' ;; codex) printf 'high' ;; agy) printf 'xhigh' ;; esac
+  case "$1" in claude) printf 'medium' ;; codex) printf 'high' ;; agy) printf 'xhigh' ;; esac
+}
+# 🛑 기본 모델을 쓸 수 없을 때 한 번 바꿔 쓰는 모델·등급(2026-12-01 사용자 지시: claude 는 Fable 5.2 를 못 쓰면 Opus 5.5 · high).
+#    "못 쓴다" = 모델 거절(없는 모델·접근 권한 없음) 또는 사용량 한도 — Fable 만 한도에 걸려도 Opus 는 될 수 있다.
+#    분석·리뷰·종합(exec_with_retry)과 init 확인 질문(probe_one)이 함께 쓴다.
+fallback_model() { case "$1" in claude) printf 'claude-opus-5-5' ;; esac; }
+fallback_effort() { case "$1" in claude) printf 'high' ;; esac; }
+# 이 진단이 "다른 모델로 한 번 더" 할 실패인가 — 모델 거절은 모든 AI, 사용량 한도는 대체 모델을 정해 둔 AI 만.
+retry_with_other_model() { # <id> <진단>
+  case "$2" in
+    '모델·추론 등급 거절') return 0 ;;
+    '사용량 한도 초과') [ -n "$(fallback_model "$1")" ] ;;
+    *) return 1 ;;
+  esac
+}
+# 다시 시도할 모델 고르기: 위 대체 모델 → 마지막 성공 모델 → 기록의 fallbackModels(지금 모델과 같은 것은 건너뜀).
+# 결과는 전역 ALT_MODEL·ALT_EFFORT(고를 것이 없으면 1 을 돌려준다).
+pick_alt_model() { # <id> <cli> <지금 모델> <지금 등급> <마지막 성공 모델> <fallback(,)>
+  local m fm
+  fm="$(fallback_model "$1")"; ALT_MODEL=""; ALT_EFFORT="$4"
+  for m in $fm $5 ${6//,/ }; do [ -n "$m" ] && [ "$m" != "$3" ] && { ALT_MODEL="$m"; break; }; done
+  [ -n "$ALT_MODEL" ] || return 1
+  if [ "$ALT_MODEL" = "$fm" ]; then ALT_EFFORT="$(fallback_effort "$1")"
+  elif [ "$2" = agy ]; then ALT_EFFORT="$(resolve_effort "$1" agy "$ALT_MODEL" "")"; fi
+  return 0
 }
 # agents-db.pl show 가 "고정 안 한 AI 는 기본값으로 돈다" 를 그대로 보여 주도록 넘긴다(id=모델/등급 …).
 COWORK_DEFAULTS=""
@@ -179,13 +203,13 @@ classify_failure() { # <rc> <출력파일> <로그파일>
   # 함께 오는 CLI 가 있었다(2026-10-20 실측, 예전 copilot·kimi) — 숫자보다 문구를 먼저 본다.
   if printf '%s' "$probe" | grep -qiE 'subscription does not have access|upgrade your plan|out of balance|insufficient (balance|funds)|payment required|free tier can only be used|billing (issue|problem|required)'; then
     printf '구독·결제 문제'
-  elif printf '%s' "$probe" | grep -qiE 'not authenticated|not logged in|please (log ?in|login|sign in|authenticate)|login required|run [`"'"'"']?[a-z-]+ login|authentication (required|failed)|opening authentication page|unauthori[sz]ed|\b401\b|invalid (api[ _-]?key|token|credentials)|api key (not (found|set)|is missing|missing)|no api key|expired (token|credentials|session)|re-?authenticate'; then
+  elif printf '%s' "$probe" | grep -qiE 'not authenticated|not logged in|please (log ?in|login|sign in|authenticate)|login required|run [`"'"'"']?[a-z-]+ login|authentication (required|failed)|opening authentication page|unauthori[sz]ed|\b401\b|invalid (api[ _-]?key|token|credentials)|api key (not (found|set)|is missing|missing)|no api key|expired (token|credentials|session)|re-?authenticate|not eligible for antigravity|verify your account to continue'; then
     printf '인증 필요'
-  elif printf '%s' "$probe" | grep -qiE "hit your (weekly|daily|monthly|usage) limit|reached your .{0,24}limit|exceeded your .{0,24}(quota|limit)|quota_exceeded|usage limit|rate[ _]limit|quota (exceeded|will be refreshed)|out of (credits|quota)|insufficient (credits|quota)|premium requests? (limit|quota)|\b429\b"; then
+  elif printf '%s' "$probe" | grep -qiE "hit your (weekly|daily|monthly|usage) limit|hit your .{0,24}limit|reached your .{0,24}limit|exceeded your .{0,24}(quota|limit)|quota_exceeded|usage limit|rate[ _]limit|quota (exceeded|will be refreshed)|out of (credits|quota)|insufficient (credits|quota)|premium requests? (limit|quota)|\b429\b"; then
     printf '사용량 한도 초과'
   elif printf '%s' "$probe" | grep -qE '\b402\b'; then
     printf '구독·결제 문제'
-  elif printf '%s' "$probe" | grep -qiE 'from --model flag is not available|is not supported for model|\[cowork\] 모델 불일치|model is not supported|not supported when using codex|requires a newer version|unknown model|model_not_found|model not found|invalid model|is not configured'; then
+  elif printf '%s' "$probe" | grep -qiE 'from --model flag is not available|issue with the selected model|unrecognized_model|may not have access to it|is not supported for model|\[cowork\] 모델 불일치|model is not supported|not supported when using codex|requires a newer version|unknown model|model_not_found|model not found|invalid model|is not configured'; then
     printf '모델·추론 등급 거절'
   elif [ "$rc" -eq 124 ]; then
     printf '제한 시간 초과'
@@ -262,7 +286,7 @@ readonly_desc() {
 scan_model() { # <id>
   S_MODEL="$(default_model "$1")"; S_EFFORT="$(default_effort "$1")"
   case "$1" in
-    claude) S_DETAIL='Claude Fable 5.2 · high(기본값 고정)' ;;
+    claude) S_DETAIL='Claude Fable 5.2 · medium(기본값 고정 — 못 쓰면 Opus 5.5 · high)' ;;
     codex) S_DETAIL='GPT-6.2 Astra · high(기본값 고정 — ~/.codex/config.toml 의 모델을 쓰지 않는다)' ;;
     agy) S_DETAIL='Gemini 4 Neon · xhigh(기본값 고정)' ;;
   esac
@@ -278,6 +302,20 @@ probe_one() { # <id> <cli> <model> <effort> <verify 0|1> <dir>
     res=ok
   else
     diag="$(classify_failure "$rc" "$out" "$lg")"
+    # 기본 모델을 못 쓰면 분석 때처럼 대체 모델로 한 번 더 — 되면 그 AI 는 "사용 가능"(분석도 같은 길로 대체 모델을 쓴다).
+    if retry_with_other_model "$id" "$diag" && pick_alt_model "$id" "$cli" "$model" "$effort" "" ""; then
+      cp "$lg" "$lg.first" 2> /dev/null
+      agent_exec "$id" "$cli" "$ALT_MODEL" "$ALT_EFFORT" "$COWORK_PROBE_TIMEOUT" "$pdir/probe-prompt.md" "$out" "$lg"
+      rc=$?
+      if grep -q "$PROBE_WORD" "$out" 2> /dev/null; then
+        res=ok; diag="기본 모델 $model 을(를) 못 써($diag) 대체 모델 $ALT_MODEL · $ALT_EFFORT 로 응답"
+        model="$ALT_MODEL"; effort="$ALT_EFFORT"
+      else
+        diag="$(classify_failure "$rc" "$out" "$lg")"
+      fi
+      { printf -- '--- 1차 시도 ---\n'; cat "$lg.first"; printf -- '\n--- 2차 시도: %s ---\n' "$ALT_MODEL"; cat "$lg"; } > "$lg.both" 2> /dev/null
+      mv "$lg.both" "$lg"; rm -f "$lg.first"
+    fi
     [ -n "$diag" ] || diag="확인 질문에 답하지 않음(exit=$rc)"
   fi
   if [ "$res" = ok ] && [ "$verify" = 1 ]; then

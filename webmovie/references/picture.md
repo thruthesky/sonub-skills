@@ -50,7 +50,7 @@ It is still HTML: the plate is an `<img>` with the alt text, every label on the 
 
 ## Make the layers (image model)
 
-Two jobs, both with the original illustration attached as the reference (in SONUB: Codex CLI `image_gen`, prompts kept next to the files):
+Two jobs, both with the original illustration attached as the reference (made with the session's built-in image tool or supplied by the user — never the Codex CLI; prompts kept next to the files):
 
 **Plate — edit the original** (same size, same composition):
 

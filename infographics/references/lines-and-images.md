@@ -8,7 +8,7 @@ A page of well-ordered tables, lists and cards is still a **document**. It becom
 - Patterns — which lines for which content
 - Drawing lines in HTML — `assets/ig-lines.js`
 - Pitfalls (each one happened)
-- Images — roles, sizes, making a matching set with Codex
+- Images — roles, sizes, making a matching set
 - The picture test
 
 ## Line vocabulary — what each line means
@@ -99,7 +99,7 @@ Anchors are automatic: boxes that overlap horizontally connect bottom → top; o
 - **Two blocks, one fact**: a connection map of shared steps repeated what the routes already showed with double-ring stations → the user asked to delete it. Draw a fact once.
 - **Lines are drawn after layout**: screenshot tools must wait for fonts + one frame (`check.mjs --wait 1500`).
 
-## Images — roles, sizes, making a matching set with Codex
+## Images — roles, sizes, making a matching set
 
 An image earns its place by **identifying** something (this card is the playground path) or **showing** something text cannot (the situation, the device, the place). Decoration that carries no fact still fails (see the slide-poor example) — but a page with **no** image fails the must-haves.
 
@@ -114,7 +114,7 @@ Make a matching set (style is consistency — same outline, palette, light, back
 
 1. Make (or pick) the **hero first**. It sets the style.
 2. Make each **item picture with the hero as the reference image** and the same style paragraph, one subject each ("the same destination as in the reference, isolated as a vignette"), square, a plain background equal to the page paper color (`#f5f3f0` in SONUB), no text, no people unless needed.
-3. Run them in parallel (`scripts/codex-image.sh <dir>/<name>.webp prompt.txt <hero>` × N), open every result and compare: same outline weight? same palette? no letters? If one drifts, regenerate only that one with the drift named in the prompt.
+3. Get them made (never with the Codex CLI — SKILL.md Step 4), open every result and compare: same outline weight? same palette? no letters? If one drifts, regenerate only that one with the drift named in the prompt.
 4. Page images carry **no words** (translation, zoom, search) — labels are HTML next to them; alt text states what the picture shows; item pictures beside their own title get `alt=""`.
 5. Remove the generator's logs and reference copies from public folders; keep `<name>.prompt.txt` beside each image.
 

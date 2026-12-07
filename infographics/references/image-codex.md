@@ -1,4 +1,7 @@
-# Images with the Codex CLI
+# Images (the Codex CLI is retired)
+
+> **Do not generate images with the Codex CLI** (owner's decision 2026-12-06 — `scripts/codex-image.sh` and `codex exec` are retired; do not run them). Ask the user for the picture, reuse an existing one, or use the session's built-in image tool when it has one. Everything below about `codex exec`, `codex-image.sh` and "When Codex fails" is a record of the old way; the prompt template and the checks still apply.
+
 
 Use this for slides, posters, social cards and application images — anything delivered as pixels. Web pages stay HTML with real text ([visual-forms.md](visual-forms.md) "HTML patterns").
 
@@ -13,7 +16,7 @@ Use this for slides, posters, social cards and application images — anything d
 
 ## Rules
 
-- **Pixels come from Codex's built-in `image_gen`** through `codex exec`. Do not draw or edit the image with SVG, Canvas, HTML-to-image, PIL, ImageMagick, sips or another image API. Taking screenshots and opening files to look at them is fine.
+- **Do not generate images with the Codex CLI** (owner's decision 2026-12-06 — `scripts/codex-image.sh` and `codex exec` are retired; do not run them). Ask the user for the picture, reuse an existing one, or use the session's built-in image tool when it has one. Taking screenshots and opening files to look at them is fine.
 - **The prompt is the layout.** Write it from `brief.md` part C: every zone, in reading order, with every word and number spelled out exactly. The model invents text when you leave room for it.
 - **Keep the set together**: `prompt.txt`, `refs/` and `result.png` in one folder per image (the script does this). Never overwrite a result — the script renames the old one.
 - **Never overwrite the user's original image.** Pass it as a reference; the result is a new file.

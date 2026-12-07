@@ -16,7 +16,7 @@
 ## 현재 상태
 
 - 2026-10-25: 스킬 원본은 `skills/webmovie/`, 사이트 사본은 `public/js/webmovie.js` · `public/css/webmovie.css`(바이트가 같은지 `GuidePagesTest` 가 확인). 처음 쓰는 화면은 가이드 허브 `/guide`(`x-widget.guide.hub` 가 `@pushOnce('head', 'sonub-webmovie')` 로 싣는다). 다른 위젯도 **같은 키 `sonub-webmovie`** 로 같은 두 줄을 넣어 한 번만 실리게 한다. 키트를 고치면 `cp` 로 사본도 같게 한다.
-- 그림 무비([../picture.md](../picture.md))의 예: `/guide` 갈림길 그림(`x-widget.guide.fork`). 바탕판 · 조각은 `public/images/learn/guide/movie/`(Codex CLI `image_gen` — 이미지 픽셀은 Codex 로만, 프롬프트 `plate.prompt.txt` · `sprites.prompt.txt` 동봉), 아틀라스 원본은 `docs/infographics/guide/movie/sprites-source.png`(공개 폴더 밖). 연출은 강하게(2026-10-25 「너무 소극적」 — [../acting.md](../acting.md)): 카메라 `dolly`(`--webmovie-focus` 소년) · 안쪽 `.webmovie-rig` `shake`(첫 화살표가 닿을 때) · 화살표 `unfold` + 불꽃(`--webmovie-burst` = 화살표 색) · 점 `ping` + 불꽃 · 이름표 `blast` → 차례 강조(`data-webmovie-spotlight="ripple glow"`, 이름표 `data-webmovie-cue` + `-cue-with` 점 · 카드 단추, 두 바퀴 — [../acting.md](../acting.md#spotlight--take-turns)). 요령 목록도 `ripple` 차례 강조. 조각 자리 · 띠 자르기 · 불꽃 색은 `public/css/pages/guide-overview.css`, 시간은 마크업의 `data-webmovie-delay`, [다시 보기]는 공통 부품 `x-ui.webmovie-replay`(아래 「다시 보기 단추」).
+- 그림 무비([../picture.md](../picture.md))의 예: `/guide` 갈림길 그림(`x-widget.guide.fork`). 바탕판 · 조각은 `public/images/learn/guide/movie/`(옛 Codex CLI 그림 — 2026-12-06 부터 Codex CLI 로 이미지를 만들지 않음, 프롬프트 `plate.prompt.txt` · `sprites.prompt.txt` 동봉), 아틀라스 원본은 `docs/infographics/guide/movie/sprites-source.png`(공개 폴더 밖). 연출은 강하게(2026-10-25 「너무 소극적」 — [../acting.md](../acting.md)): 카메라 `dolly`(`--webmovie-focus` 소년) · 안쪽 `.webmovie-rig` `shake`(첫 화살표가 닿을 때) · 화살표 `unfold` + 불꽃(`--webmovie-burst` = 화살표 색) · 점 `ping` + 불꽃 · 이름표 `blast` → 차례 강조(`data-webmovie-spotlight="ripple glow"`, 이름표 `data-webmovie-cue` + `-cue-with` 점 · 카드 단추, 두 바퀴 — [../acting.md](../acting.md#spotlight--take-turns)). 요령 목록도 `ripple` 차례 강조. 조각 자리 · 띠 자르기 · 불꽃 색은 `public/css/pages/guide-overview.css`, 시간은 마크업의 `data-webmovie-delay`, [다시 보기]는 공통 부품 `x-ui.webmovie-replay`(아래 「다시 보기 단추」).
 - 사이트에 이미 있는 움직임(겹치지 않게): 메인 광고 디자인의 빛·입체 전환(SSOT 11절 "디자인" — 움직임 줄이기·데이터 절약 설정 존중), okayteacher.com 첫 화면 슬라이드(`wa-carousel`), 인포그래픽 선(`public/js/ig-lines.js`), 단원 링크 빛남(`linkify`). 이들을 webmovie 로 바꾸라는 요청이 없으면 그대로 둔다.
 - **다시 보기 단추**(SSOT 11절 "webmovie 다시 보기", 2026-10-28): `<button data-webmovie-replay>` 를 직접 쓰지 않고 `<x-ui.webmovie-replay class="자리-class" />`(다른 무비면 `target="무비 id"`)만 쓴다. 되감기 아이콘 하나, 강조 없이 흐리게 — 글(`guide.hub_replay`)은 `aria-label`·`title` 로만. 모양은 `public/css/webmovie-replay.css` 한 곳, 페이지 CSS 는 position·inset·color 같은 자리만. `WebmovieReplayTest` 가 확인한다.
 
@@ -88,7 +88,7 @@
 | 논리 속성·RTL | 키트가 `dir` 을 보고 가로 움직임을 뒤집는다, 위젯 CSS 도 `inline-start` |
 | 본문은 위젯, 한 곳에서 정의 | 같은 움직임 묶음은 위젯 하나로(예: `x-widget.home.movie`), 페이지마다 복사하지 않는다 |
 | 움직임 줄이기·데이터 절약 존중 | 움직임 줄이기는 키트가 처리, 데이터 절약(`prefers-reduced-data`)이면 무비의 큰 배경 그림을 싣지 않는다 |
-| 이미지는 Codex CLI | 장면 배경·사진은 Codex `image_gen` 으로 만들고 글자는 넣지 않는다 — 글은 HTML 로 위에 얹는다 |
+| 이미지에 Codex CLI 안 씀 | 장면 배경·사진은 Codex CLI 로 만들지 않는다(2026-12-06 사용자 결정) — 사용자에게 요청하거나 세션 내장 이미지 도구로, 글자는 넣지 않는다 — 글은 HTML 로 위에 얹는다 |
 
 ## 테스트와 확인
 

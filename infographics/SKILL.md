@@ -2,7 +2,7 @@
 name: infographics
 description: 🛑 webmovie 스킬(sonub.com)이 반드시 설치되어 있어야 한다 — 먼저 scripts/require-webmovie.sh 로 확인하고, 없으면 오류를 내고 멈춘 뒤 `npx skills add https://sonub.com -s webmovie` 설치를 안내한다. 알차고 멋진 인포그래픽을 만드는 작업 기준 — 원문 분석 → 정보 구성안 → 배치·움직임 설계 → 제작 → 검수·수정. 그림(대표 장면 + 항목마다 같은 화풍)·선(곡선·직선·대각선·꺾은선, 실선=필수·점선=선택)·값의 시각화·webmovie 움직임(읽는 순서대로 등장, 끝나면 원래 HTML)이 필수, 표·카드만 늘어놓기와 군더더기 문장은 실패. 없는 수치는 만들지 않고, 항목마다 사이트의 해당 페이지로 링크하고, 5초·흐림·30초·가독성 테스트와 감사·움직임 검사로 고친다. 일을 맡을 때마다 기존 인포그래픽의 UI/UX 도 다시 다듬고, webmovie 없이 만든 것은 webmovie 로 올린다. Build infographics that are pictures of information — pictures, connector lines and webmovie motion, real HTML text, no filler — for pages, slides, posters and pitch-deck images. Use it whenever the user wants an infographic, a visual summary, an explainer graphic, a "한눈에 보는" page, or says a page looks plain, empty, boring, hard to read or "형편없다" — e.g. "인포그래픽으로 만들어 줘", "그림과 선으로 보이게", "make this an infographic".
 license: MIT
-compatibility: Requires the webmovie skill from sonub.com (npx skills add https://sonub.com -s webmovie) — scripts/require-webmovie.sh checks it. scripts/check.mjs needs Node 22+ and Google Chrome or Chromium. scripts/codex-image.sh needs the Codex CLI (codex exec) with the built-in image_gen tool. assets/ig-lines.js runs in any modern browser, no build step.
+compatibility: Requires the webmovie skill from sonub.com (npx skills add https://sonub.com -s webmovie) — scripts/require-webmovie.sh checks it. scripts/check.mjs needs Node 22+ and Google Chrome or Chromium. Images are not generated with the Codex CLI (scripts/codex-image.sh is retired). assets/ig-lines.js runs in any modern browser, no build step.
 ---
 
 # infographics — choose the information, then draw it
@@ -80,7 +80,7 @@ Step 0 (webmovie installed) and "Every task updates the infographic" come first.
 | 1. Analyse the source | reader · purpose · core message · fact inventory · reader questions | `brief.md` part A |
 | 2. Plan the information | headline · 3–5 key blocks · conclusion · cut list (incl. filler) | `brief.md` part B |
 | 3. Design the layout | wireframe · picture plan · line plan · **motion plan** · reading path · type/color · readability (labels, alignment, width, markers) | `brief.md` part C |
-| 4. Make it | HTML with real text + pictures + `ig-lines.js` + **webmovie shots**, or an image through Codex | the page, or `<name>/result.png` + `prompt.txt` + `refs/` |
+| 4. Make it | HTML with real text + pictures + `ig-lines.js` + **webmovie shots**, or an image (from the user or the session's built-in image tool — never the Codex CLI) | the page, or `<name>/result.png` + `prompt.txt` + `refs/` |
 | 5. Review and fix | 5-second · picture (blur) · 30-second · fidelity · defects · readability (real-size slices) · **motion** · audit | `brief.md` part D, then fixes |
 
 Template and a filled example: [references/brief.md](references/brief.md). Keep `brief.md` next to the output so the next person can see why it looks the way it does.
@@ -151,7 +151,7 @@ Each key block is a full **information unit**: a drawn form (fork, route, connec
 
 - **Motion (webmovie)**: copy the kit from the folder `require-webmovie.sh` printed — `assets/webmovie.css` + `assets/webmovie.js` unchanged — and load both in `<head>`, the script **without** `defer`, before `ig-lines.js`. Mark the shots from the motion plan (`data-webmovie="…"`, `data-ig-motion` on line containers). Never hide content in plain CSS: the kit hides only while it plays, so without JS, with reduced motion and after the motion the page is exactly the HTML. Example: [assets/examples/guide-good.html](assets/examples/guide-good.html).
 - **Web page / HTML**: all text is real HTML text (selectable, translatable). Pictures are `<img>` with alt text (item pictures next to their own title: `alt=""`). Lines with [assets/ig-lines.js](assets/ig-lines.js) — `data-ig-lines` container, `data-ig-to` / `data-ig-chain` / `data-ig-tree` (one trunk + nodes + branches), shapes switched by CSS `--ig-shape` in container queries; the same facts also in text (legend, "(optional)", list order). Every item with a page is a link to it ("Link every item"). Use the project's components and tokens.
-- **Images** (hero, item pictures, slides, posters, cards): pixels from the **Codex CLI image model** only — not SVG/Canvas/PIL/ImageMagick/another API. Use the wrapper, which keeps the prompt, references and results together:
+- **Images** (hero, item pictures, slides, posters, cards): **Do not generate images with the Codex CLI** (owner's decision 2026-12-06 — `scripts/codex-image.sh` and `codex exec` are retired; do not run them). Ask the user for the picture, reuse an existing one, or use the session's built-in image tool when it has one. Keep the prompt next to the file. The commands below are the retired wrapper, kept only as a record:
 
   ```bash
   scripts/codex-image.sh <out-dir> <prompt-file> [reference-image ...]

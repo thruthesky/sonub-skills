@@ -246,7 +246,7 @@ Fields: 2.9rem tall, 0.9rem radius, accent focus ring, red border on `:user-inva
 
 ## Art
 
-- Plain sections and finales look best with a **flat illustration** (soft shapes, 2–4 brand colors, lots of white) in a 1:1 frame, one per section, same style for all sections. Make the pictures with the project's image tool (SONUB: Codex CLI only) and save them as WebP with `width`/`height`; decorative → `alt=""` + `aria-hidden`.
+- Plain sections and finales look best with a **flat illustration** (soft shapes, 2–4 brand colors, lots of white) in a 1:1 frame, one per section, same style for all sections. Make the pictures with the project's image tool (never the Codex CLI) and save them as WebP with `width`/`height`; decorative → `alt=""` + `aria-hidden`.
 - Until art exists, `.wizard-art-tile` (an emoji in a tinted rounded square) is an acceptable placeholder. Never draw illustrations with CSS shapes.
 - Art acts too: drops in with squash on entrance, hops twice when the section completes.
 

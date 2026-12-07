@@ -70,7 +70,7 @@ node skills/infographics/scripts/check.mjs https://sonub.localhost:7843/ar/<page
 
 ## Images in SONUB
 
-- Pixels only from Codex (`scripts/codex-image.sh`). Pages keep the existing pair convention: `public/images/<section>/<name>.webp` + `<name>.prompt.txt` beside it — pass the file path as the output (`scripts/codex-image.sh public/images/<section>/<name>.webp prompt.txt`) and the script keeps the prompt, `<name>.refs/` and the log next to it.
+- **Do not generate images with the Codex CLI** (owner's decision 2026-12-06 — `scripts/codex-image.sh` and `codex exec` are retired; do not run them). Ask the user for the picture, reuse an existing one, or use the session's built-in image tool when it has one. Pages keep the existing pair convention: `public/images/<section>/<name>.webp` + `<name>.prompt.txt` beside it.
 - Application/deck images (e.g. 모두의 창업): one folder per image under `docs/business/<series>/NN-name/` (folder mode). Plan: `docs/business/modoo-application-images.md`.
 - Text inside page images is not translated — keep words out of page images (labels go in HTML next to the image).
 - `codex-image.sh` in file mode also leaves `<name>.refs/` and `<name>.codex.log` — delete both from `public/` (they would be served); keep `<name>.prompt.txt`.

@@ -35,7 +35,7 @@ The user asked for motion that is **too much on purpose** ("동적인 디자인�
 1. **State lives in the HTML.** The server renders `data-done`, `data-skipped`, `data-locked`, `data-optional` and `aria-current="step"`. CSS styles those attributes directly, so the page is correct before (and without) JS, cached HTML stays right, and search engines and screen readers read the real list.
 2. **Save progress on the account, not in the browser.** The server is the source; the kit's `data-wizard-save` (localStorage) only remembers what was shown last time so it can *celebrate what changed since the last visit*. Listen to `wizard:check` / `wizard:skip` / `wizard:finish` / `wizard:complete` and send them to the server.
 3. **One driver per moment, then still.** A check-off is one sequence (stamp → check draws → shockwave + sparks → strike → nudge → line fills down → next task arrives). Do not stack a second loud effect on the same element at the same time; add effects to *different beats* instead.
-4. **Text stays text.** Titles, counts, labels are HTML (translatable, indexable). Art is an `<img>` (made with the project's image tool — in SONUB the Codex CLI) or an emoji tile; never words inside pictures.
+4. **Text stays text.** Titles, counts, labels are HTML (translatable, indexable). Art is an `<img>` (made with the project's image tool — never the Codex CLI) or an emoji tile; never words inside pictures.
 5. **Status is never color alone.** Each state has its own shape (check, ring, number, lock, dash) plus text (strike-through, "Optional" tag, aria attributes).
 6. **Every language.** Labels from `data-label-*` with `{placeholders}`, numbers through `Intl.NumberFormat`, directions mirrored in RTL (`--wizard-sx`, `--wizard-dir`), no letter-splitting.
 

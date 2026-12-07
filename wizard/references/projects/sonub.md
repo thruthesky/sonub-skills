@@ -97,7 +97,7 @@ Check all three themes in the browser (sonub-design "check in three themes"). `/
 
 ## Art
 
-Section illustrations, finale trophies and empty-state pictures are images: make them **only with the Codex CLI** (`codex exec "<prompt>" -i <ref>` — prompt before `-i`; never SVG/CSS/Canvas drawing). Flat, soft shapes, the site's palette, 1:1, one style for all sections; save WebP under `public/images/<section>/wizard/` with the prompt text beside it. Until then use `.wizard-art-tile` with an emoji or a Font Awesome icon.
+Section illustrations, finale trophies and empty-state pictures are images: **do not make them with the Codex CLI** (owner's decision 2026-12-06) — ask the owner for the picture or use the session's built-in image tool. Flat, soft shapes, the site's palette, 1:1, one style for all sections; save WebP under `public/images/<section>/wizard/` with the prompt text beside it. Until then use `.wizard-art-tile` with an emoji or a Font Awesome icon.
 
 ## Tests and checks
 
